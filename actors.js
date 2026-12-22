@@ -1,3 +1,4 @@
+import { NEEDLE_X, NEEDLE_R, NEEDLE_DEPTH, needlePhase, needleTip } from './logic.js';
 import { customize45 } from './charm.js';
 // Built-in stand-in shapes: gnomes, machines, the nugget. A .glb in the manifest replaces any of them.
 import * as THREE from 'three';
@@ -118,13 +119,54 @@ function puppet(P, names = {}) { // names: {armU_p: 'mixamorig:RightArm', ...} f
   const base = P.pose; P.pose = () => { base(); root.updateWorldMatrix(true, true); inv4.copy(root.matrixWorld).invert(); ARM.forEach(({ U, F, W }, i) => { const ax = P.arms[i].rotation.x, way = ax > .3 ? 1 : ax < -.3 ? -1 : 0; for (let n = 0; n < 8; n++) { let hit = false; const S = at(U), E = at(F), t1 = out(E, .15, way); if (t1) { hit = true; turn(U, S, E, t1, 1) }
       const E2 = at(F), H = at(W), dir = H.clone().sub(E2).normalize(); for (const [p, rad] of [[H.clone().addScaledVector(dir, .26), .14], [H, .17], [E2.clone().lerp(H, .5), .17]]) { const t2 = out(p, rad, way); if (!t2) continue; hit = true; turn(F, E2, p, t2, .55); turn(U, at(U), p, t2, .55); break } if (!hit) break } }) };
 }
-export function nugget(A, spec) { // the death prize: you, golden brown, hat still on
-  const g = new THREE.Group(), n = A.models.nugget ? A.models.nugget.clone() : mesh(nuggetGeo(), A.mats.trophy || A.mats.breading); g.add(n);
-  if (spec) { const p = gnome(A, { ...spec, model: null }), f = new THREE.Group(); p.eyes.forEach((e, i) => { e.position.set(i ? .27 : -.25, .3 + i * .05, -.44); e.scale.setScalar(i ? 1.35 : 1.7); f.add(e) });
-    p.hat.position.set(-.12, .93, 0); p.hat.rotation.set(0, 0, .16); p.hat.scale.set(1.05, spec.model ? 1.55 : 1.05, 1.05); f.add(p.hat);
-    if (spec.beard) for (const s of [-1, 1]) { const w = mesh(geo('stache'), std(spec.beard, .95), s * .2, -.06, -.46); w.scale.set(1.7, .75, .7); w.rotation.z = -s * .35; f.add(w) }
-    f.rotation.y = PI; g.add(f) } return g }
-
+// Front projection only. The crust continues around the rim and back.
+function imprint(A, spec) {
+  const slot = {nio:0,boo:1,fortyfive:2}[spec.id] ?? 0;
+  const key = 'pressed-' + spec.id;
+  const form = geo(key, () => {
+    const g=nuggetGeo(138).clone(), p=g.attributes.position;
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i), y=p.getY(i), z=p.getZ(i);
+      if(z<=0) continue;
+      const mound=(cx,cy,w,h)=>Math.exp(-Math.pow((x-cx)/w,2)-Math.pow((y-cy)/h,2));
+      const lift=.105*mound(0,.27,.43,.57)+.049*mound(0,.29,.09,.14)
+        +.069*(mound(-.48,-.5,.19,.22)+mound(.48,-.5,.19,.22));
+      p.setZ(i,z+lift*THREE.MathUtils.smoothstep(z,.1,.33));
+    }
+    g.computeVertexNormals(); return g;
+  });
+  const material = mat(key, () => {
+    const m=(A.mats.trophy || A.mats.breading).clone();
+    m.normalScale.multiplyScalar(.3);
+    const atlas=A.imprintAtlas ??= new THREE.TextureLoader().load('imprints.jpg');
+    atlas.colorSpace=THREE.SRGBColorSpace; atlas.anisotropy=4;
+    return hook(m,sh=>{
+      sh.uniforms.imprintAtlas={value:atlas}; sh.uniforms.faceSlot={value:slot};
+      sh.vertexShader='varying vec3 nugPos;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nnugPos=position;');
+      sh.fragmentShader='varying vec3 nugPos; uniform sampler2D imprintAtlas; uniform float faceSlot;\n'+sh.fragmentShader.replace('#include <map_fragment>',`
+        #include <map_fragment>
+        vec2 p = vec2(nugPos.x/1.63+.5,nugPos.y/2.10+.50);
+        vec3 art=texture2D(imprintAtlas,vec2((faceSlot+clamp(p.x,.005,.995))/3.,clamp(p.y,.005,.995))).rgb;
+        float edge = smoothstep(.015,.15,min(p.x,1.-p.x))*smoothstep(.035,.165,min(p.y,1.-p.y));
+        float mask = edge*smoothstep(.14,.32,nugPos.z);
+        float value=dot(art,vec3(.32,.56,.12));
+        vec3 toast=vec3(1.,.49,.125)*min(1.12,value*1.85+.009);
+        diffuseColor.rgb=mix(diffuseColor.rgb,toast,.916*mask);
+      `);
+    });
+  });
+  return mesh(form,material);
+}
+export function nugget(A,spec) {
+  const g=new THREE.Group();
+  g.add(spec ? imprint(A,spec) : mesh(nuggetGeo(),A.mats.trophy || A.mats.breading));
+  if(spec){
+    const hat=gnome(A,{...spec,model:null}).hat;
+    hat.position.set(-.045,1.01,0);hat.rotation.set(0,Math.PI,-.085);
+    hat.scale.set(1.13,1.27,1.13);g.add(hat);
+  }
+  return g;
+}
 
 // ---- glass, tubes, boxes ----
 export const glassM = (c = 0xfff4e8, o = .16) => mat('gl' + c + o, () => new THREE.MeshPhysicalMaterial({ color: c, transparent: true, opacity: o, roughness: .06, metalness: 0, clearcoat: 1, depthWrite: false, side: THREE.DoubleSide }));
@@ -173,9 +215,9 @@ export function machine(A, o) { // builds one hazard; returns {g, anim(songTime)
   if (k === 'jets') { const cold = o.s > 1080, or = !cold && o.s > 650, c = cold ? 0xd8f1ff : or ? 0xff8a34 : 0xff9dbd; booth(4.6, 3.4, cold ? [0xa8e2ff, 0x1c5a7a] : or ? [0xff8a2a, 0x9a3a00] : [0xff6f9f, 0x9a1c48]);
     for (const s of [-1, 1]) { const zn = zone(s * 1.6, 0, 3.1, 1.5); for (const y of [.8, 1.6, 2.5]) { const n = mesh(cyl(.13, .9, .06), M.brass, s * 3.05, y, 0); n.rotation.z = s * PI / 2; g.add(n, mesh(cyl(.24, .2), M.brass, s * 3.35, y, 0)) } const on = t => { const q = (((t + o.ph) / o.per) % 1 + 1) % 1; return s < 0 ? q < .44 : q > .5 && q < .94 };
       F.push(t => { zn.visible = on(t) || on(t + .28) }); cloud(15, c, .4, (sp, i, p, t) => { sp.visible = on(t); sp.position.set(s * (2.9 - p * 2.8), [.8, 1.6, 2.5][i % 3] + sin(i * 3) * p * .3, sin(i * 5) * p * .5); sp.scale.setScalar(.25 + p * 1.5); sp.material.opacity = .75 * (1 - p * .7) }) } }
-  if (k === 'needles') { booth(5.6, 5, [0xff6f9f, 0x9a1c48]); [-2.4, -1.2, 0, 1.2, 2.4].forEach((x, i) => [0].forEach(r => { const s = new THREE.Group(), z = 0; s.position.set(x, 0, z); const zn = zone(x, z, .54, .9), gold = (i + r) % 2;
+  if (k === 'needles') { booth(5.6, 5, [0xff6f9f, 0x9a1c48]); NEEDLE_X.forEach((x, i) => [0].forEach(r => { const s = new THREE.Group(), z = 0; s.position.set(x, 0, z); const zn = zone(x, z, 2*NEEDLE_R, 2*NEEDLE_DEPTH), gold = (i + r) % 2;
       s.add(mesh(cyl(.17, 1.1), gold ? liquid(0xe09a30, 0x6a3c06) : liquid(), 0, 3.0), mesh(cyl(.25, 1.35), glassM(0xffeef2, .3), 0, 3.05, 0, false), mesh(cyl(.3, .16), M.brass, 0, 3.75), mesh(cyl(.31, .2), M.brass, 0, 2.35), mesh(cyl(.09, .5, .26), M.brass, 0, 2.05), mesh(cyl(.012, 1.8, .06, 10), std(0xf0f0f2, .12, 1), 0, .95), mesh(cyl(.12, 3), M.brass, 0, 5.2)); g.add(s);
-      const q = t => ((t + o.ph) / o.per + (gold ? .5 : 0)) % 1; F.push(t => { const c = (q(t) + 1) % 1; s.position.y = .06 + (c < .2 ? 0 : c < .42 ? 2.4 * smooth(.2, .42, c) : c < .9 ? 2.4 : 2.4 * (1 - ((c - .9) / .1) ** 2)); zn.visible = c > .66 || c < .32 }) })) }
+      F.push(t => { const c=needlePhase(o,t,i); s.position.y=needleTip(o,t,i)-.05; zn.visible=c>.66 || c<.42 }) })) }
   if (k === 'press' || k === 'halves') { const H = 7.2; for (const z of [-1, 1]) { post(H, z, M.steel, .3); g.add(mesh(box(8.2, .6, .5), M.steel, 0, H, z)) } g.add(mesh(box(5.2, 1.1, 1.9), M.brass, 0, H + .4)); const plates = k === 'press' ? [[0, 6.1, 0]] : [[-1.58, 2.95, 0], [1.58, 2.95, .5]];
     for (const [x, w, ph] of plates) { const s = new THREE.Group(); s.position.x = x; s.add(mesh(box(w, .75, 2.1), M.steel, 0, .5), mesh(box(w + .12, .2, 2.24), M.brass, 0, .97)); for (const px of w > 4 ? [-1.8, 0, 1.8] : [0]) { s.add(mesh(cyl(.3, 5.4), std(0xe4e4e6, .1, 1), px, 3.7), mesh(cyl(.46, .4), M.brass, px, 1.25)); const m = mesh(nuggetGeo(48), M.steel, px, .14); m.scale.set(.75, .7, .24); m.rotation.x = PI / 2; s.add(m) } g.add(s); const zn = zone(x, 0, w, 2.3);
       F.push(t => { const c = (((t + o.ph) / o.per + ph) % 1 + 1) % 1; s.position.y = c < .15 ? 0 : c < .38 ? 3.3 * smooth(.15, .38, c) : c < .92 ? 3.3 - (c > .8 ? .12 * abs(sin(c * 160)) : 0) : 3.3 * (1 - ((c - .92) / .08) ** 2); zn.visible = c > .66 || c < .3 }) } }
