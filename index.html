@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Pink Slime Paradise</title>
+<meta name="claude:search" content="A 3D endless-runner style arcade game set to a song. You are a gnome who fell on a nugget factory conveyor belt and must walk, jump and duck past seven machines on a winding belt or be turned into a chicken nugget. Pink slime, brass and copper industrial look. Includes a 10-second rush mode like a microgame.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;800&family=Rubik+Wet+Paint&display=swap">
+<style>
+:root{color-scheme:dark;--slime:#ff86a8;--gold:#f0b13c;--ink:#1a0f0c;--cream:#ffeccc}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#1d1713;color:var(--cream);font:500 17px/1.4 Oswald,Impact,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border:0}button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:max(18px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom))}
+h1,h2{margin:0;font-weight:400}
+h1{font:400 clamp(46px,14.5vw,104px)/.86 "Rubik Wet Paint",Impact,sans-serif;color:var(--slime);filter:drop-shadow(0 4px 0 #7c1d3b) drop-shadow(0 10px 18px #000a)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="c" aria-label="Conveyor belt game"></canvas><audio id="song" preload="none" playsinline></audio>
+<style>
+#hud{position:fixed;inset:0 0 auto;padding:max(12px,env(safe-area-inset-top)) 14px 0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:8px;pointer-events:none}
+.plate{background:linear-gradient(#2b2520,#151110);border:3px solid #a9763c;border-radius:9px;box-shadow:inset 0 0 0 1.5px #e9c07d66,inset 0 2px 5px #000c,0 3px 9px #000a}
+.left{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;justify-items:start}#layers{display:flex;gap:7px}#layers i{width:29px;height:29px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#6b5c48,#2a231d 62%);border:3px solid #b07d42;box-shadow:inset 0 0 0 1px #000a,0 2px 6px #000a}
+#layers .l1{background:radial-gradient(circle at 34% 26%,#ffd3df,#f0608f 38%,#b52f60)}#layers .l2{background:radial-gradient(circle at 34% 26%,#ffe2ad,#e5a03a 40%,#a5641a)}#layers .l3{background:radial-gradient(circle at 34% 26%,#ffd58a,#c07a24 40%,#7a4512)}
+#track{width:min(100%,220px);height:15px;padding:2px;overflow:hidden;border-width:2.5px}#bar{height:100%;width:0;border-radius:4px;background:linear-gradient(#ff9dbb,#e0557f 60%,#b8386a)}
+#stage{padding:3px 11px 4px;font-size:16px;line-height:1.2;color:#f3dfb4;text-shadow:0 2px 0 #000;white-space:nowrap;letter-spacing:.02em}#stage:empty{display:none}
+#score{min-width:86px;text-align:center;padding:5px 20px 7px;font-weight:800;font-size:33px;line-height:1.1;color:#ffedc4;text-shadow:0 2px 0 #6b4522,0 4px 6px #000;border-radius:16px/22px}
+#pauseBtn{pointer-events:auto;justify-self:end;width:50px;height:50px;font-weight:800;color:#ffe7b8;font-size:19px;letter-spacing:.08em}
+#shout{position:fixed;left:0;right:0;top:max(118px,15%);text-align:center;font:800 clamp(30px,min(9vw,8vh),64px)/1 Oswald,Impact,sans-serif;letter-spacing:.015em;pointer-events:none;opacity:0;isolation:isolate}
+#shout b{position:relative;display:inline-block;font-weight:800;color:#0000;background:linear-gradient(#fff6dc 8%,#f6e2b4 55%,#dcbb83 92%);background-clip:text;-webkit-background-clip:text}
+#shout b::before,#shout b::after{content:attr(data-t);position:absolute;inset:0;z-index:-1;-webkit-text-stroke:.15em #4a2716;color:#4a2716;stroke-linejoin:round;paint-order:stroke fill;text-shadow:0 .02em 0 #3a1c12,.01em .04em 0 #3a1c12,.015em .06em 0 #351a10,.02em .085em 0 #2c140c,0 .16em .16em #000b}
+#shout b::after{z-index:-1;-webkit-text-stroke:.07em #b98345;color:#b98345;text-shadow:none}
+#shout.big{font-size:clamp(36px,min(11.5vw,10vh),82px)}#shout.big b{background-image:linear-gradient(#fff0b4 8%,#f3bd4f 55%,#c9832a 92%)}#shout.go{animation:pop .72s cubic-bezier(.2,1.6,.4,1)}@keyframes pop{0%{opacity:0;transform:scale(2.1) rotate(-8deg)}15%,72%{opacity:1;transform:scale(1) rotate(-3deg)}100%{opacity:0;transform:scale(.86)}}
+body::before{content:"";position:fixed;inset:0;z-index:3;pointer-events:none;border-block:0 solid #000;transition:border-width .6s}body.film::before{border-block-width:max(7vh,34px)}
+#pads{position:fixed;right:14px;bottom:max(18px,env(safe-area-inset-bottom));display:flex;gap:12px;touch-action:none}#pads button{width:80px;height:80px;border-radius:50%;font-size:18px;font-weight:800;color:#ffe7b8;text-shadow:0 2px 0 #000;touch-action:none}#pads button:active{background:linear-gradient(#ff9dbb,#c9406f);color:var(--ink);text-shadow:none}@media(hover:hover) and (pointer:fine){#pads{display:none}}
+#shout.long{font-size:clamp(24px,min(6.6vw,6.5vh),50px)}
+@media(max-width:360px){#layers i{width:24px;height:24px}#stage{font-size:14px}}
+</style>
+<div id="hud" hidden><div class="left"><div id="layers" aria-label="Coating"></div><div id="track" class="plate"><div id="bar"></div></div><div id="stage" class="plate"></div></div><div id="score" class="plate">0</div><button id="pauseBtn" class="plate" type="button" aria-label="Pause">II</button></div>
+<div id="pads" hidden><button id="duckB" class="plate" type="button">Duck</button><button id="jumpB" class="plate" type="button">Jump</button></div>
+<div id="shout" aria-live="polite"></div>
+<style>
+#menu{justify-content:space-between;pointer-events:none;background:linear-gradient(#120b09c9,#0000 34%,#0000 56%,#120b09e6 82%)}#menu>*{pointer-events:auto}
+#menu .foot{width:min(440px,100%);display:grid;gap:11px}
+#gnomes{display:flex;gap:8px;justify-content:center}#gnomes button{flex:1;background:linear-gradient(#2b2520,#151110);border:3px solid #a9763c;border-radius:9px;box-shadow:inset 0 0 0 1.5px #e9c07d66,inset 0 2px 5px #000c,0 3px 9px #000a;color:#f3dfb4;border-bottom:6px solid var(--hat)}#gnomes button[aria-pressed=true]{background:var(--hat);color:#fff}
+.main{background:linear-gradient(#ff9dbb,#e8628d 55%,#c9406f);color:#2a0c14;font-weight:800;font-size:23px;min-height:60px;border-radius:12px;border:3px solid #b98345;box-shadow:inset 0 2px 0 #ffd6e2aa,0 0 0 2px #2a1710,0 6px 0 2px #5a2f1a,0 12px 20px #0009}.main:active{transform:translateY(4px)}
+.alt{background:linear-gradient(#ffd277,#e6a233 55%,#bf7a1c);color:#2a1606;font-weight:800;font-size:18px;min-height:52px;border-radius:12px;border:3px solid #b98345;box-shadow:inset 0 2px 0 #ffedbbaa,0 0 0 2px #2a1710,0 5px 0 2px #5a2f1a}.main:disabled,.alt:disabled{filter:grayscale(.7) brightness(.6)}
+.plain{background:linear-gradient(#2b2520,#151110);border:3px solid #a9763c;border-radius:9px;box-shadow:inset 0 0 0 1.5px #e9c07d66,inset 0 2px 5px #000c,0 3px 9px #000a;color:#f3dfb4;padding:0 16px}#menu p{margin:2px 0 0;font-size:15px;text-shadow:0 1px 5px #000}
+#loadwrap{height:4px;background:#0009;border-radius:2px;overflow:hidden}#load{height:100%;width:0;background:var(--slime)}.ready #loadwrap{visibility:hidden}
+</style>
+<section id="menu" class="screen"><div><h1>Pink Slime Paradise</h1></div>
+<div class="foot"><div id="gnomes" role="group" aria-label="Pick your gnome"></div><button id="full" class="main" type="button" disabled>Escape the factory</button><button id="rush" class="alt" type="button" disabled>10-second rush</button><div id="loadwrap"><div id="load"></div></div><p>Drag to walk around the belt. Tap to jump, hold Duck to duck. On a keyboard: arrows, Space, Shift.</p></div></section>
+<style>
+#end{justify-content:space-between;pointer-events:none;background:linear-gradient(#000b,#0000 32%,#0000 60%,#000d 84%)}#end>*{pointer-events:auto}#end h2{font:400 clamp(42px,12vw,84px)/.95 "Rubik Wet Paint",Impact,sans-serif;color:var(--gold)}#end.won h2{color:#bfe37a}
+#end p{margin:6px auto;max-width:34ch}#endTop{font-size:18px}.nums{display:flex;gap:18px;align-items:baseline;justify-content:center}#endScore{font-size:52px;font-weight:800;line-height:1}
+.acts{width:min(440px,100%);display:grid;gap:12px}#pause{justify-content:center;gap:14px;background:#120b09cc}#pause button{width:min(320px,100%)}
+</style>
+<section id="end" class="screen" hidden><div><p id="endTop"></p><h2 id="endTitle"></h2><p id="endLine"></p></div><div class="acts"><div class="nums"><span id="endScore"></span><span id="endBest"></span></div><button id="again" class="main" type="button">Back on the belt</button><button id="cont" class="alt" type="button" hidden></button><button id="home" class="plain" type="button">Main menu</button></div></section>
+<section id="pause" class="screen" hidden><h2 style="font-size:44px;font-weight:800">Line stopped</h2><button id="resume" class="main" type="button">Start the line</button><button id="mute" class="plain" type="button">Sound on</button><button id="quit" class="plain" type="button">Main menu</button></section>
+<section id="err" class="screen" hidden style="justify-content:center;background:#1d1713"><h2>The factory would not start</h2><p>This game needs WebGL. Try another browser, or turn on hardware acceleration.</p></section>
+<style>@media(min-aspect-ratio:1/1){#menu,#end{flex-direction:row;align-items:center;justify-content:space-between;padding-inline:3vw}#menu{background:linear-gradient(90deg,#120b09d9,#0000 38%,#0000 62%,#120b09d9)}#end{background:linear-gradient(90deg,#000d,#0000 40%,#0000 60%,#000d)}#menu>*,#end>*{width:31vw!important;max-width:440px}#menu h1{font-size:min(7.4vw,20vh)}#end h2{font-size:min(6vw,18vh)}#menu .foot{gap:9px}}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module" src="main.js"></script>
+</body></html>

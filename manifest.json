@@ -1,0 +1,102 @@
+{
+  "_readme": "Swap any look by replacing files here. color = base color, normal = OpenGL normal map, orm = packed map (R ambient occlusion, G roughness, B metalness). You can instead give separate ao, roughness and metalness files. repeat multiplies the tiling. Set model to a .glb path to replace a built-in shape; set environment to an equirectangular .hdr or .jpg for real reflections.",
+  "environment": null,
+  "materials": {
+    "concrete": {
+      "color": "concrete_color.jpg",
+      "normal": "concrete_normal.jpg",
+      "orm": "concrete_orm.jpg",
+      "repeat": 1
+    },
+    "steel": {
+      "color": "steel_color.jpg",
+      "normal": "steel_normal.jpg",
+      "orm": "steel_orm.jpg",
+      "repeat": 1
+    },
+    "copper": {
+      "color": "copper_color.jpg",
+      "normal": "copper_normal.jpg",
+      "orm": "copper_orm.jpg",
+      "repeat": 1
+    },
+    "brass": {
+      "color": "brass_color.jpg",
+      "normal": "brass_normal.jpg",
+      "orm": "brass_orm.jpg",
+      "repeat": 1
+    },
+    "belt": {
+      "color": "belt_color.jpg",
+      "normal": "belt_normal.jpg",
+      "orm": "belt_orm.jpg",
+      "repeat": 1
+    },
+    "slime": {
+      "color": "slime_color.jpg",
+      "normal": "slime_normal.jpg",
+      "orm": "slime_orm.jpg",
+      "repeat": 1,
+      "tint": "#ffb6d2"
+    },
+    "breading": {
+      "color": "breading_color.jpg",
+      "normal": "breading_normal.jpg",
+      "orm": "breading_orm.jpg",
+      "repeat": 1
+    },
+    "overalls": {
+      "color": "overalls_color.jpg",
+      "normal": "overalls_normal.jpg",
+      "orm": "overalls_orm.jpg",
+      "repeat": 1
+    },
+    "paint": {
+      "color": "paint_color.jpg",
+      "normal": "paint_normal.jpg",
+      "orm": "paint_orm.jpg",
+      "repeat": 1
+    },
+    "plaster": {
+      "color": "plaster_color.jpg",
+      "normal": "plaster_normal.jpg",
+      "orm": "plaster_orm.jpg",
+      "repeat": 1
+    },
+    "kraft": {
+      "color": "kraft_color.jpg",
+      "normal": "kraft_normal.jpg",
+      "orm": "kraft_orm.jpg",
+      "repeat": 1
+    },
+    "meat": {
+      "color": "meat_color.jpg",
+      "normal": "meat_normal.jpg",
+      "orm": "meat_orm.jpg",
+      "repeat": 1
+    },
+    "felt": {
+      "color": "felt_color.jpg",
+      "normal": "felt_normal.jpg",
+      "orm": "felt_orm.jpg",
+      "repeat": 1
+    }
+  },
+  "models": {
+    "_readme": "Each: {\"file\":\"name.glb\",\"scale\":1,\"y\":0,\"rotateY\":0}. null uses the built-in shape. Metres; the belt is 6.3 wide, the gnome about 2.7 tall with hat.",
+    "nugget": null,
+    "nuggetBox": null,
+    "berry": null,
+    "pour": null,
+    "gutter": null,
+    "needles": null,
+    "press": null,
+    "halves": null,
+    "mist": null,
+    "jets": null,
+    "roller": null,
+    "fryer": null,
+    "ram": null,
+    "pipe": null
+  }
+}

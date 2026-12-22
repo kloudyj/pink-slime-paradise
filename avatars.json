@@ -1,0 +1,56 @@
+[
+ {
+  "id": "nio",
+  "name": "NIO",
+  "hat": "#b3202a",
+  "beard": null,
+  "shirt": "#b3202a",
+  "skin": "#e0a583",
+  "model": {
+   "file": "nio.glb",
+   "scale": 2.62,
+   "rotateY": 1.5708
+  }
+ },
+ {
+  "id": "boo",
+  "name": "Boo",
+  "hat": "#b3202a",
+  "beard": "#5f3f28",
+  "shirt": "#f0f0ee",
+  "skin": "#e6ab90",
+  "model": {
+   "file": "boo.glb",
+   "scale": 2.62,
+   "rotateY": 1.5708
+  }
+ },
+ {
+  "id": "mort",
+  "name": "Mort",
+  "hat": "#b3202a",
+  "beard": "#e9e2d3",
+  "shirt": "#3c5a78",
+  "skin": "#e0a583",
+  "model": null
+ },
+ {
+  "id": "dill",
+  "name": "Dill",
+  "hat": "#4d7a34",
+  "beard": "#b5602a",
+  "shirt": "#a8742c",
+  "skin": "#d99b77",
+  "model": null
+ },
+ {
+  "id": "fern",
+  "name": "Fern",
+  "hat": "#d58a1e",
+  "beard": null,
+  "braids": "#5a3322",
+  "shirt": "#7a3b52",
+  "skin": "#b97a58",
+  "model": null
+ }
+]
