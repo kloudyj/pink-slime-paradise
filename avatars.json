@@ -24,5 +24,18 @@
       "scale": 2.62,
       "rotateY": 1.5708
     }
+  },
+  {
+    "id": "fortyfive",
+    "name": "45",
+    "hat": "#b3202a",
+    "beard": null,
+    "shirt": "#c58962",
+    "skin": "#edac82",
+    "model": {
+      "file": "fortyfive.glb",
+      "scale": 2.74,
+      "rotateY": 1.5708
+    }
   }
 ]

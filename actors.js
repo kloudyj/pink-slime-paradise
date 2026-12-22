@@ -1,3 +1,4 @@
+import { customize45 } from './charm.js';
 // Built-in stand-in shapes: gnomes, machines, the nugget. A .glb in the manifest replaces any of them.
 import * as THREE from 'three';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
@@ -54,7 +55,7 @@ export function gnome(A, spec) {
   const g = new THREE.Group(), M = A.mats, body = new THREE.Group(); g.add(body);
   const custom = spec.model && A.models['avatar:' + spec.id];
   const P = { g, body, custom: null, legs: [], arms: [] };
-  if (custom) { P.custom = cloneRig(custom); P.custom.traverse(o => { o.frustumCulled = false }); body.add(P.custom) }
+  if (custom) { P.custom = cloneRig(custom); P.custom.traverse(o => { o.frustumCulled = false }); body.add(P.custom); if (spec.id === 'fortyfive') customize45(P.custom,body) }
   const skin = std(spec.skin, .5), cloth = c => mat('felt' + c, () => { const m = M.felt.clone(); m.color.set(c); return m }), strapM = std(0x4a2c1a, .55), shirt = cloth(spec.shirt), boot = std(0x2a1a12, .38), hat = cloth(spec.hat), C = P.custom ? new THREE.Group() : body;
   const torso = mesh(geo('torso', () => new THREE.SphereGeometry(.56, 28, 20)), M.overalls, 0, .92); torso.scale.set(1, 1.02, .88); C.add(torso);
   const top = mesh(geo('chest', () => new THREE.SphereGeometry(.47, 24, 16)), shirt, 0, 1.2); C.add(top);
