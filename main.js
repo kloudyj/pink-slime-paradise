@@ -28,7 +28,11 @@ function over(won) { mode = won ? 'won' : 'dead'; slow = 0; if (!won) song.pause
   $('endScore').textContent = s; $('endBest').textContent = 'Best ' + b; $('stage').textContent = ''; const at = stageAt(run.s); $('cont').hidden = won || kind === 'rush' || !at; $('cont').textContent = 'Continue at ' + STAGES[at].name; $('cont').onclick = () => begin('full', at ? STAGES[at].at * LENGTH - 20 : 0); show('end'); $('again').focus({ preventScroll: true }) }
 let film = null; function ending() { film = world.playEnding(); mode = 'ending'; show('none'); $('hud').hidden = $('pads').hidden = true; document.body.classList.add('film'); song.preservesPitch = true; song.playbackRate = 1; song.muted = muted; try { song.currentTime = film.song } catch {} song.play()?.catch(() => {}) }
 function filmTick(dt) { let s = null; if (!song.paused && !song.seeking && !window.__manual) { s = song.currentTime; if (s >= film.loop[1]) { s -= film.loop[1] - film.loop[0]; song.currentTime = s; film.song = s } } else if (film.song >= film.loop[1]) film.song -= film.loop[1] - film.loop[0]; film.tick(dt, s); if (mode === 'ending' && film.t > film.panelAt) endFilm() }
-function endFilm() { document.body.classList.remove('film'); over(true) }
+function endFilm() {
+  document.body.classList.remove('film');
+  if (replay) return $('home').onclick();
+  over(true)
+}
 const skipFilm = () => { if (mode !== 'ending') return; if (film.skip()) { try { song.currentTime = film.song } catch {} film.panelAt = film.t + 8 } else endFilm() };
 function pause() { if (mode !== 'run') return; mode = 'paused'; song.pause(); show('pause'); $('hud').hidden = false } function resume() { if (mode !== 'paused') return; mode = 'run'; show(null); last = performance.now(); play() }
 function events() { for (const e of run.events.splice(0)) { world.on(e, run); if (e.type === 'jump') sfx(220, 620, .2, 'triangle', .12); if (e.type === 'duck') sfx(420, 140, .16, 'triangle', .12); if (e.type === 'form' && e.r.f > 0 && e.r.f < 9) sfx(240, 90, .12, 'triangle', .07); if (e.type === 'eat') sfx(700, 1400, .12, 'sine', .14); if (e.type === 'heal') { sfx(500, 1500, .4, 'triangle', .16); shout('SCRAPED OFF!') }
@@ -92,4 +96,20 @@ if (new URLSearchParams(location.search).has('fps')) {
     requestAnimationFrame(measure);
   }
   requestAnimationFrame(measure);
+}
+
+const replay = new URLSearchParams(location.search).has('movie');
+if (replay) {
+  $('rush').hidden = true;
+  $('full').textContent = 'Play winning movie';
+  document.querySelector('.foot p').textContent = 'Choose a gnome, then press R to play. The movie returns here after 22 seconds.';
+  $('full').onclick = () => {
+    if (mode !== 'menu') return;
+    world.clear();
+    last = performance.now();
+    ending();
+  };
+  addEventListener('keydown', e => {
+    if (e.code === 'KeyR' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) $('full').click();
+  });
 }
