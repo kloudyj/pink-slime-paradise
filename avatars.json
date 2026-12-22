@@ -37,5 +37,18 @@
       "scale": 2.74,
       "rotateY": 1.5708
     }
+  },
+  {
+    "id": "red",
+    "name": "Red",
+    "hat": "#b3202a",
+    "beard": null,
+    "shirt": "#b3202a",
+    "skin": "#e0a583",
+    "model": {
+      "file": "red.glb",
+      "scale": 2.52,
+      "rotateY": 1.5708
+    }
   }
 ]

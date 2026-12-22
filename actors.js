@@ -121,7 +121,7 @@ function puppet(P, names = {}) { // names: {armU_p: 'mixamorig:RightArm', ...} f
 }
 // Front projection only. The crust continues around the rim and back.
 function imprint(A, spec) {
-  const slot = {nio:0,boo:1,fortyfive:2}[spec.id] ?? 0;
+  const slot = {nio:0,boo:1,fortyfive:2,red:3}[spec.id] ?? 0;
   const key = 'pressed-' + spec.id;
   const form = geo(key, () => {
     const g=nuggetGeo(138).clone(), p=g.attributes.position;
@@ -138,7 +138,7 @@ function imprint(A, spec) {
   const material = mat(key, () => {
     const m=(A.mats.trophy || A.mats.breading).clone();
     m.normalScale.multiplyScalar(.3);
-    const atlas=A.imprintAtlas ??= new THREE.TextureLoader().load('imprints.jpg');
+    const atlas=A.imprintAtlas ??= new THREE.TextureLoader().load('imprints.jpg?v=50');
     atlas.colorSpace=THREE.SRGBColorSpace; atlas.anisotropy=4;
     return hook(m,sh=>{
       sh.uniforms.imprintAtlas={value:atlas}; sh.uniforms.faceSlot={value:slot};
@@ -146,7 +146,7 @@ function imprint(A, spec) {
       sh.fragmentShader='varying vec3 nugPos; uniform sampler2D imprintAtlas; uniform float faceSlot;\n'+sh.fragmentShader.replace('#include <map_fragment>',`
         #include <map_fragment>
         vec2 p = vec2(nugPos.x/1.63+.5,nugPos.y/2.10+.50);
-        vec3 art=texture2D(imprintAtlas,vec2((faceSlot+clamp(p.x,.005,.995))/3.,clamp(p.y,.005,.995))).rgb;
+        vec3 art=texture2D(imprintAtlas,vec2((faceSlot+clamp(p.x,.005,.995))/4.,clamp(p.y,.005,.995))).rgb;
         float edge = smoothstep(.015,.15,min(p.x,1.-p.x))*smoothstep(.035,.165,min(p.y,1.-p.y));
         float mask = edge*smoothstep(.14,.32,nugPos.z);
         float value=dot(art,vec3(.32,.56,.12));
