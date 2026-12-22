@@ -75,7 +75,28 @@ export function gnome(A, spec) {
   // what the factory does to you
   P.goo = mesh(geo('goo', () => lump(44, v => { const n = .9 + .3 * noise(v.x * 3, v.y * 3 + 3, v.z * 3), low = v.y < 0 ? 1.12 : 1; v.set(v.x * .7 * n * low, v.y * .66 * n, v.z * .66 * n * low) }, 2)), M.slime, 0, .82);
   P.crumb = mesh(geo('crumb', () => lump(56, v => { const n = .92 + .2 * noise(v.x * 4 + 3, v.y * 4, v.z * 4) + .06 * noise(v.x * 14, v.y * 14, v.z * 14); v.set(v.x * .8 * n, v.y * .8 * n, v.z * .72 * n) }, 3)), M.breading, 0, .92);
-  body.add(P.goo, P.crumb); if (custom) puppet(P, spec.model.bones); P.setLayers = n => { P.goo.visible = n === 1; P.crumb.visible = n >= 2 }; P.setLayers(0); return P;
+  body.add(P.goo, P.crumb); if (custom) puppet(P, spec.model.bones); 
+  // Keep the wet base solid as a dry shell builds up over it.
+  const wet = P.goo.material = jelly(M.slime.clone());
+  const dry = P.crumb.material = crumbly(M.breading.clone());
+  dry.transparent = true; dry.depthWrite = false; P.crumb.renderOrder = 3;
+  const startColor = wet.color.clone(), toasted = new THREE.Color(0xe9ac76);
+  const coatingGlow = wet.emissive.clone();
+  let level = 0, target = 0;
+  P.setLayers = n => { target = Math.min(n, 2); if (!n) level = 0 };
+  P.updateCoating = dt => {
+    level += THREE.MathUtils.clamp(target-level,-dt*1.6,dt*(level<1?2.6:.68));
+    const k = THREE.MathUtils.smoothstep(level,1,2);
+    P.goo.visible = level > 0 && k < 1;
+    P.crumb.visible = k > 0;
+    dry.opacity = k;
+    wet.color.lerpColors(startColor,toasted,k);
+    wet.clearcoat = 1-k; wet.emissive.copy(coatingGlow).multiplyScalar(1-k);
+    const size = THREE.MathUtils.smoothstep(level,0,1);
+    P.goo.scale.set(.92*size,.90*size,.98*size);
+    P.crumb.scale.set(.79+.07*k,.76+.10*k,.90+.05*k);
+  };
+  P.updateCoating(0); return P;
 }
 // Drives a Tripo-rigged model with the same joints the built-in gnome uses, so every avatar moves alike.
 function puppet(P, names = {}) { // names: {armU_p: 'mixamorig:RightArm', ...} from avatars.json, for rigs that did not go through gnomify.py. _p = his right, _n = his left
@@ -125,7 +146,7 @@ const morphGeo = () => geo('morph', () => { const seg = 48, A = [], B = [], g = 
   let k = 0; const t = lump(seg, v => { const d = A[k++]; v.set(d.x, -d.z, d.y); nugShape(v); v.set(v.x * .8, v.z * .7 + .2, -v.y * .76) }, 2); g.morphAttributes.position = [t.attributes.position]; g.morphAttributes.normal = [t.attributes.normal]; const u = g.attributes.uv, q = t.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, q.getX(i) * .62 + q.getY(i) * .4, q.getZ(i) * .62 + q.getY(i) * .4); return g });
 export function rider(A) { const g = new THREE.Group(), M = A.mats, raw = jelly(M.slime.clone()), crust = crumbly(M.breading.clone()); crust.transparent = true; const a = mesh(morphGeo(), raw), b = mesh(morphGeo(), crust, 0, .004, 0, false); b.scale.setScalar(1.012); b.renderOrder = 2; const box = nuggetBox(A); g.add(a, b, box);
   const pink = new THREE.Color(0xffffff), tanC = new THREE.Color(0xf0c48c), white = new THREE.Color(0xffffff), ice = new THREE.Color(0xcfe2ea), glowC = raw.emissive.clone();
-  return { g, set(form, m) { const boxed = form === 'box'; box.visible = boxed; a.visible = !boxed && m.tan < .995; b.visible = !boxed && m.tan > .02; if (boxed) return; a.morphTargetInfluences[0] = b.morphTargetInfluences[0] = m.shape; raw.color.lerpColors(pink, tanC, m.tan); raw.emissive.copy(glowC).multiplyScalar(1 - m.tan); raw.clearcoat = 1 - m.tan; crust.opacity = m.tan; crust.transparent = m.tan < .995; crust.depthWrite = m.tan > .5; crust.color.lerpColors(white, ice, m.frost) } } }
+  return { g, set(form, m) { const boxed = form === 'box'; box.visible = boxed; a.visible = !boxed && m.tan < 1; b.visible = !boxed && m.tan > 0; if (boxed) return; a.morphTargetInfluences[0] = b.morphTargetInfluences[0] = m.shape; raw.color.lerpColors(pink, tanC, m.tan); raw.emissive.copy(glowC).multiplyScalar(1 - m.tan); raw.clearcoat = 1 - m.tan; crust.opacity = m.tan; crust.depthWrite = false; crust.color.lerpColors(white, ice, m.frost) } } }
 
 const HAZ = () => mat('haz', () => new THREE.MeshBasicMaterial({ color: 0xff1c2a, transparent: true, opacity: .34, depthWrite: false }));
 const smooth = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x) };
@@ -169,3 +190,4 @@ export function machine(A, o) { // builds one hazard; returns {g, anim(songTime)
   if (k === 'ram') { const s = o.side, r = new THREE.Group(); r.add(mesh(box(.5, 1.3, 2), M.steel, 0, .75), mesh(box(.14, 1.44, 2.14), M.brass, -s * .3, .75)); const rod = mesh(cyl(.26, 5), std(0xe4e4e6, .1, 1), s * -2.7, .8); rod.rotation.z = PI / 2; const b = nuggetBox(A); b.position.set(s * 1.05, 0, 0); b.rotation.y = -s * .2; r.add(rod, b); g.add(r, mesh(box(2.6, 1.9, 2.6), M.brass, -s * 5.6, .8)); const zn = zone(-s * 1.05, 0, 4.1, 2); F.push(t => { const c = (((t + o.ph) / o.per) % 1 + 1) % 1, e = c < .1 ? smooth(0, .1, c) : c < .42 ? 1 : c < .7 ? 1 - smooth(.42, .7, c) : 0; r.position.x = s * (-3.2 + e * 4.2 - 1.9); zn.visible = c > .74 || c < .5 }) }
   g.traverse(m => m.frustumCulled = false); return { g, anim: t => F.forEach(f => f(t)) } }
 export function berry(A) { if (A.models.berry) return A.models.berry.clone(); const g = new THREE.Group(); g.add(mesh(geo('berry', () => lump(24, v => { const y = v.y; const w = y < 0 ? 1 - .55 * y * y : 1; v.set(v.x * .36 * w, y * .44, v.z * .36 * w) })), std(0xd8121f, .22, 0, { emissive: 0x7a0008, emissiveIntensity: .7 }))); for (let i = 0; i < 6; i++) { const l = mesh(geo('leaf', () => new THREE.ConeGeometry(.09, .34, 6)), std(0x4d9a2c, .7), cos(i * PI / 3) * .16, .42, sin(i * PI / 3) * .16); l.rotation.set(sin(i * PI / 3) * 1.25, 0, -cos(i * PI / 3) * 1.25); g.add(l) } return g }
+

@@ -14,6 +14,10 @@ button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border:0}button
 h1,h2{margin:0;font-weight:400}
 h1{font:400 clamp(46px,14.5vw,104px)/.86 "Rubik Wet Paint",Impact,sans-serif;color:var(--slime);filter:drop-shadow(0 4px 0 #7c1d3b) drop-shadow(0 10px 18px #000a)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><style>
+#menu h1{filter:drop-shadow(0 6px 8px #000a);line-height:0}
+#logo{width:min(96vw,48vh);max-height:27vh;object-fit:contain;display:block;margin:auto}
+@media(min-aspect-ratio:1/1){#logo{width:110%;max-height:70vh;margin-left:-5%}}
 </style></head><body>
 <canvas id="c" aria-label="Conveyor belt game"></canvas><audio id="song" preload="none" playsinline></audio>
 <style>
@@ -47,7 +51,7 @@ body::before{content:"";position:fixed;inset:0;z-index:3;pointer-events:none;bor
 .plain{background:linear-gradient(#2b2520,#151110);border:3px solid #a9763c;border-radius:9px;box-shadow:inset 0 0 0 1.5px #e9c07d66,inset 0 2px 5px #000c,0 3px 9px #000a;color:#f3dfb4;padding:0 16px}#menu p{margin:2px 0 0;font-size:15px;text-shadow:0 1px 5px #000}
 #loadwrap{height:4px;background:#0009;border-radius:2px;overflow:hidden}#load{height:100%;width:0;background:var(--slime)}.ready #loadwrap{visibility:hidden}
 </style>
-<section id="menu" class="screen"><div><h1>Pink Slime Paradise</h1></div>
+<section id="menu" class="screen"><div><h1><img src="logo.png" alt="Pink Slime Paradise" id="logo"></h1></div>
 <div class="foot"><div id="gnomes" role="group" aria-label="Pick your gnome"></div><button id="full" class="main" type="button" disabled>Escape the factory</button><button id="rush" class="alt" type="button" disabled>10-second rush</button><div id="loadwrap"><div id="load"></div></div><p>Drag to walk around the belt. Tap to jump, hold Duck to duck. On a keyboard: arrows, Space, Shift.</p></div></section>
 <style>
 #end{justify-content:space-between;pointer-events:none;background:linear-gradient(#000b,#0000 32%,#0000 60%,#000d 84%)}#end>*{pointer-events:auto}#end h2{font:400 clamp(42px,12vw,84px)/.95 "Rubik Wet Paint",Impact,sans-serif;color:var(--gold)}#end.won h2{color:#bfe37a}
@@ -58,6 +62,29 @@ body::before{content:"";position:fixed;inset:0;z-index:3;pointer-events:none;bor
 <section id="pause" class="screen" hidden><h2 style="font-size:44px;font-weight:800">Line stopped</h2><button id="resume" class="main" type="button">Start the line</button><button id="mute" class="plain" type="button">Sound on</button><button id="quit" class="plain" type="button">Main menu</button></section>
 <section id="err" class="screen" hidden style="justify-content:center;background:#1d1713"><h2>The factory would not start</h2><p>This game needs WebGL. Try another browser, or turn on hardware acceleration.</p></section>
 <style>@media(min-aspect-ratio:1/1){#menu,#end{flex-direction:row;align-items:center;justify-content:space-between;padding-inline:3vw}#menu{background:linear-gradient(90deg,#120b09d9,#0000 38%,#0000 62%,#120b09d9)}#end{background:linear-gradient(90deg,#000d,#0000 40%,#0000 60%,#000d)}#menu>*,#end>*{width:31vw!important;max-width:440px}#menu h1{font-size:min(7.4vw,20vh)}#end h2{font-size:min(6vw,18vh)}#menu .foot{gap:9px}}</style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<script type="module" src="main.js"></script>
+<script>
+// Remove only the black backdrop connected to the outside of the sign.
+const logo=document.getElementById('logo');
+logo.decode().then(()=>{
+ const c=document.createElement('canvas'), w=c.width=logo.naturalWidth,h=c.height=logo.naturalHeight;
+ const ctx=c.getContext('2d');ctx.drawImage(logo,0,0);
+ const pixels=ctx.getImageData(0,0,w,h), data=pixels.data, stack=new Int32Array(w*h);
+ let count=0;
+ function visit(i){
+   const o=i*4,light=Math.max(data[o],data[o+1],data[o+2]);
+   if(data[o+3]!==255||light>45)return;
+   data[o+3]=Math.max(0,(light-12)*7);
+   if(light<30)stack[count++]=i;
+ }
+ visit(0);
+ while(count){const i=stack[--count];if(i%w)visit(i-1);if(i%w<w-1)visit(i+1);if(i>=w)visit(i-w);if(i<w*(h-1))visit(i+w)}
+ ctx.putImageData(pixels,0,0);
+ const crop=document.createElement('canvas');crop.width=w;crop.height=Math.round(.67*h);
+ crop.getContext('2d').drawImage(c,0,-Math.round(.16*h));
+ crop.id='logo';crop.setAttribute('role','img');crop.setAttribute('aria-label',logo.alt);
+ logo.replaceWith(crop);
+}).catch(()=>{});
+</script>
+<script type="importmap">{"imports":{"./actors.js":"./actors.js?v=45","./world.js":"./world.js?v=45","./assets.js":"./assets.js?v=45","./logic.js":"./logic.js?v=45","three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module" src="main.js?v=45"></script>
 </body></html>

@@ -44,7 +44,7 @@ export function touches(o, x, y, dz, duck, t) {
     case 'ram': return near(.95) && y < 1.6 && o.side * x < -3.2 + ramX(o, t) * 4.2;
   }
 }
-export const morph = s => { const p = s / LENGTH; return { shape: ss(.03, .42, p), tan: ss(.05, .55, p), frost: ss(.71, .8, p) } }; // how far along a blob is, by where it is on the line
+export const morph = s => { const p = s / LENGTH; return { shape: ss(.03, .42, p), tan: ss(.065, .64, p), frost: ss(.71, .8, p) } }; // how far along a blob is, by where it is on the line
 export const FORMS = ['slime', 'slime', 'slime', 'slime', 'slime', 'slime', 'box'];  // what the slime beside you has become after each stage
 const RIDERS = [[-2.15, 1.0], [2.2, .1], [-.2, 7.4], [2.1, 5.2], [-2.1, 6.0], [1.7, 9.6], [-1.9, 11.2], [.4, 13.8], [2.2, 15], [-2.2, 17], [0, 20], [2, 23], [-2, 25], [.3, 29], [-2.2, -4.4], [2.1, -5.2], [.3, -6.4]];
 

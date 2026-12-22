@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 const BASE = '', FLAT = { concrete: 0x8c8068, steel: 0x909090, copper: 0xb96a3c, brass: 0xc89a48, belt: 0x5a5248, slime: 0xf07a9c, breading: 0xc9822e, overalls: 0x9a9284, paint: 0xd8578a, plaster: 0xcfc0a4, kraft: 0xc49a66, meat: 0xe98aa4, felt: 0xffffff };
 export async function loadAssets(renderer, progress = () => {}) {
-  const man = await (await fetch(BASE + 'manifest.json')).json(), avatars = await (await fetch(BASE + 'avatars.json')).json();
+  const man = await (await fetch(BASE + 'manifest.json')).json(), avatars = await (await fetch(BASE + 'avatars.json?v=45')).json();
   const tl = new THREE.TextureLoader(), gl = new GLTFLoader(), jobs = [], mats = {}, models = {}; let done = 0;
   const track = p => { jobs.push(p.catch(e => console.warn('asset skipped', e?.message || e)).finally(() => progress(++done / jobs.length))) };
   const aniso = Math.min(16, renderer.capabilities.getMaxAnisotropy());
