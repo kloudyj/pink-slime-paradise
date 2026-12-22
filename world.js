@@ -14,7 +14,7 @@ const BAY = 14, NB = 8, { sin, cos, PI, abs, floor } = Math;
 const LOOK = [[0x92805c, 0xffe2b2, 0xff6d95, 0xffe8c8, .94], [0x937267, 0xffdab8, 0xff5c90, 0xffdcd8, .94], [0x4a5257, 0xe4f0ff, 0xff5c86, 0xcfe0f0, .8], [0x925726, 0xffc890, 0xff7a1c, 0xffd2a4, .95], [0x48280f, 0xffa862, 0xff6a00, 0xffb070, .7], [0x6a9aae, 0xe2f6ff, 0x7fd4ff, 0xd4f2ff, .9], [0xa8946c, 0xffebc6, 0xffb060, 0xffeccc, 1.0]];
 export class World {
   constructor(canvas, renderer, A) {
-    this.A = A; this.r = renderer; this.live = new Map(); this.puffs = []; this.steam = []; this.shake = 0; this.quality = matchMedia('(pointer: coarse)').matches ? 2 : 3; this.calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    this.A = A; this.r = renderer; this.live = new Map(); this.puffs = []; this.steam = []; this.shake = 0; this.quality = (matchMedia('(pointer: coarse)').matches || innerWidth * innerHeight > 1800000) ? 2 : 3; this.calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .86; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     A.mats.trophy = A.mats.breading.clone(); jelly(A.mats.slime); crumbly(A.mats.breading); this.scene = new THREE.Scene(); this.scene.fog = new THREE.Fog(LOOK[0][0], 16, 88); this.scene.background = new THREE.Color(LOOK[0][0]);
     this.cam = new THREE.PerspectiveCamera(60, 1, .1, 120); this.museum(); this.reflections(); this.lights(); this.hall(); this.shadows();
@@ -88,7 +88,7 @@ export class World {
     const sp = new THREE.SpotLight(0xfff1d8, 260, 20, .42, .6, 1.8); sp.position.set(.8, 8.5, 3.2); sp.target.position.set(0, 1, 0); sp.castShadow = true; sp.shadow.mapSize.set(1024, 1024); sp.shadow.bias = -.001; s.add(sp, sp.target, new THREE.HemisphereLight(0x8899bb, 0x111111, .5)); this.exhibit = new THREE.Group(); s.add(this.exhibit) }
   playEnding() { this.ending ??= new Ending(this); this.ending.start(); return this.ending }
   setAvatar(spec) { this.ending?.stop(); this.spec = spec; if (this.hero) this.scene.remove(this.hero.g); this.hero = gnome(this.A, spec); this.scene.add(this.hero.g); this.exhibit.clear(); const n = nugget(this.A, spec); n.scale.setScalar(.72); this.nug = n; this.exhibit.add(n) }
-  resize() { const w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio, [.72, 1, 1.5, 2][this.quality], Math.sqrt([700000, 1200000, 1800000, 2600000][this.quality] / Math.max(1,w*h))); this.r.setPixelRatio(pr); this.r.setSize(w, h, false); this.composer.setPixelRatio(pr); this.composer.setSize(w, h); this.bloom.setSize(w * pr / 2, h * pr / 2);
+  resize() { const w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio, [.72, 1, 1.5, 2][this.quality], Math.sqrt([720000, 1350000, 1750000, 2150000][this.quality] / Math.max(1,w*h))); this.r.setPixelRatio(pr); this.r.setSize(w, h, false); this.composer.setPixelRatio(pr); this.composer.setSize(w, h); this.bloom.setSize(w * pr / 2, h * pr / 2);
     const a = w / h; this.tall = a < .8; const f = 2 * Math.atan(.315 / a) * 180 / PI; this.fov = Math.max(46, Math.min(69, f)); this.cam.aspect = this.showCam.aspect = a; this.showCam.fov = this.tall ? 58 : 40; this.cam.updateProjectionMatrix(); this.showCam.updateProjectionMatrix() }
   lower() { if (!this.quality) return; this.quality--; this.bloom.enabled = this.quality > 1; this.shadows(); this.resize() }
   shadows() { // sharper map on fast devices, a small one on slow ones; never off

@@ -40,11 +40,22 @@ export function step(dt) { wall += dt; if (mode === 'run') { run.tick(dt); event
   else if (mode === 'dying') { const k = (wall - deathAt) / 1.1; slow = Math.max(0, 1 - k); song.preservesPitch = false; try { song.playbackRate = Math.max(.25, slow) } catch {} run.t += dt * slow; run.s += run.speed * dt * slow; run.hurtAt = run.t; if (k >= 1) over(false) }
   else if (world.ending?.on && (mode === 'ending' || mode === 'won')) filmTick(dt);
   else if (mode === 'menu' || mode === 'won') { run.t += dt; run.s += dt * 3; run.vx = run.vf = 0; if (mode === 'menu' && run.s > 50) run.s -= 0 } }
-let slowN = 0, frames = 0; function loop(now) { requestAnimationFrame(loop); if (window.__manual) return; const elapsed = last ? (now-last)/1000 : .016, dt = Math.min(.05, Math.max(0,elapsed)); last = now; if (document.hidden || mode === 'paused') return;
+let sampleTime = 0, frames = 0, slowWindows = 0; function loop(now) { requestAnimationFrame(loop); if (window.__manual) return; const elapsed = last ? (now-last)/1000 : .016, dt = Math.min(.05, Math.max(0,elapsed)); last = now; if (document.hidden || mode === 'paused') return;
   // Keep the belt on time with bounded simulation steps on slower screens.
   let remaining = Math.min(.15, Math.max(0, elapsed));
   while (remaining > .025 && mode === 'run') { step(.02); remaining -= .02 }
-  step(Math.min(.05, remaining)); world.draw(run, dt, now / 1000, mode); if ((mode === 'run' || mode === 'menu') && world.quality && ++frames > 25) { slowN = Math.max(0, slowN + (dt > .031 ? 1 : -.8)); if (slowN > 30) { world.lower(); slowN = 0; frames = 0 } } }
+  step(Math.min(.05, remaining)); world.draw(run, dt, now / 1000, mode); 
+  if ((mode === 'run' || mode === 'menu') && world.quality && elapsed > 0 && elapsed < .5) {
+    sampleTime += elapsed;
+    frames++;
+    if (sampleTime >= 1) {
+      const target = [0, 30, 39, 48][world.quality];
+      slowWindows = frames / sampleTime < target ? slowWindows + 1 : 0;
+      if (slowWindows >= 2) { world.lower(); slowWindows = 0 }
+      frames = sampleTime = 0;
+    }
+  }
+}
 const go = k => { if (mode !== 'run') return; k === 'jump' ? run.jump() : run.duck(true); events() };
 // touch: drag anywhere to walk him around the belt, tap to jump. Keys: WASD or arrows, Space, Shift.
 let p = null; const reach = () => [7.4 / Math.min(innerWidth, 560), 9.5 / Math.min(innerHeight * .5, 420)];
