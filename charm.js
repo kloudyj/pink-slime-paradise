@@ -56,8 +56,8 @@ export function customize45(root, body) {
   });
   // Raised polished numeral faces, dark bevels, and a bail over the old charm.
   const chain=new THREE.Group();body.add(chain);
-  chain.position.set(.008,1.13,-.545);chain.rotation.order='YXZ';chain.rotation.y=Math.PI;chain.rotation.x=.61;
-  const silver=new THREE.MeshStandardMaterial({color:0xfafafa,metalness:.54,roughness:.26,emissive:0x474951});
+  chain.position.set(.008,1.13,-.605);chain.rotation.order='YXZ';chain.rotation.y=Math.PI;chain.rotation.x=-.59;
+  const silver=new THREE.MeshStandardMaterial({color:0xfafafa,metalness:.32,roughness:.26,emissive:0xb8bbc3});
   const edge=new THREE.MeshStandardMaterial({color:0x524a48,metalness:.8,roughness:.31});
   const verts=a=>a.map(([x,y])=>new THREE.Vector2((x-50)*.0036,(38-y)*.0036));
   const four=new THREE.Shape(verts([[25,3],[42,3],[42,43],[48,43],[48,56],[42,56],[42,72],[27,72],[27,56],[0,56],[0,42]]));
