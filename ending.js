@@ -50,18 +50,66 @@ export class Ending {
     else if (t < DANCE) { const q = t - land, sq = exp(-q * 5) * cos(q * 17) * .5; B.scale.set(1 + sq * .7, 1 - sq, 1 + sq * .7); const dz = ss(.25, .6, q) * (1 - ss(1.0, 1.4, q)); B.rotation.z = sin(q * 9) * .1 * dz; H.head.rotation.set(0, dz * .5 * sin(q * 9) + .75 * (ss(1.3, 1.45, q) - 2 * ss(1.65, 1.8, q) + ss(2, 2.15, q)), 0); y = 0 }
     else y = this.dance(this.beat, H, B, A, F, L);
     H.g.position.y += y; if (H.pose) { const f = this.hop, h = min(dt, .033), hx = H.g.position.x + B.position.x, ay = H.g.position.y; const vx = (hx - (f.px ?? hx)) / max(h, .001), vy = (ay - (f.py ?? ay)) / max(h, .001); f.px = hx; f.py = ay; f.vz += ((cl(vx * .13, -.6, .6) - f.z) * 110 - f.vz * 7) * h; f.vx += ((cl(-vy * .07, -.5, .5) - f.x) * 110 - f.vx * 7) * h; f.x += f.vx * h; f.z += f.vz * h; H.hat.rotation.set(cl(f.x, -.5, .5) * .5, 0, cl(f.z, -.6, .6) * .6 - B.rotation.z * .5); H.tip.rotation.set(cl(f.x, -.6, .6), 0, cl(f.z, -.7, .7)); H.pose() } else if (H.hat) H.hat.rotation.set(-.1, 0, -B.rotation.z) }
-  dance(b, H, B, A, F, L) { // two bars each: floss, griddy, running man, floss with a spin. Every phrase ends on a dab
-    const bar = floor(b / 4), move = ((floor(bar / 2) % 4) + 4) % 4, inb = ((b % 8) + 8) % 8, snap = x => Math.tanh(sin(x) * 2.6) / Math.tanh(2.6), pulse = abs(sin(b * PI)); let y = 0;
-    if (inb > 7) { const k = ss(7, 7.22, inb) * (1 - ss(7.8, 8, inb)), s = move % 2 ? 1 : -1, i = s > 0 ? 1 : 0; B.position.y = -.08 * k; B.rotation.z = -s * .22 * k; H.head.rotation.set(-.5 * k, s * -.55 * k, 0); A[i].rotation.set(.15, 0, s * (.45 + 1.75 * k)); F[i].rotation.set(0, 0, 0); A[1 - i].rotation.set(2.0 * k, 0, s * .85 * k); F[1 - i].rotation.set(.9 * k, 0, s * .8 * k); L.forEach((l, j) => l.rotation.z = (j ? 1 : -1) * (.12 + .22 * k)); return 0 }
-    if (move === 0 || move === 3) { const w = snap(b * PI * 2 + .3), n = floor(b * 2 + .1) % 4 < 2, spin = move === 3 && inb > 4 ? ss(4, 6, inb) * PI * 2 : 0; B.rotation.set(0, spin, w * .13); B.position.x = -w * .26; y = .05 * abs(sin(b * PI * 2)); A.forEach((a, i) => { const across = (i ? -1 : 1) * w > 0; const front = n === !!i; a.rotation.set(across ? (front ? 1.3 : -1.05) * abs(w) : .12, 0, across ? w * (front ? .5 : .35) : w * 1.0) }); F.forEach(a => a.rotation.set(0, 0, 0)); L.forEach((l, i) => l.rotation.set(0, 0, w * .16 + (i ? .14 : -.14))); H.head.rotation.set(0, 0, -w * .1) }
-    else if (move === 1) { const w = sin(b * PI * 2), gog = inb > 5 ? ss(5, 5.3, inb) : 0; L.forEach((l, i) => { const k = max(0, i ? w : -w); l.rotation.set(1.05 * k, 0, (i ? 1 : -1) * .1) }); y = .16 * abs(cos(b * PI * 2)); B.rotation.set(-.12, .5 * sin(b * PI / 2) * (1 - gog), 0); B.position.x = .5 * sin(b * PI / 4) * (1 - gog); A.forEach((a, i) => { const s = i ? 1 : -1; a.rotation.set((.95 * sin(b * PI * 2 + .5)) * (1 - gog) + 1.75 * gog, 0, s * (.35 * (1 - gog) - .3 * gog)); F[i].rotation.set(.5 * (1 - gog) + 1.45 * gog, 0, -s * .55 * gog) }); H.head.rotation.set(.12 * sin(b * PI * 2), 0, .1 * sin(b * PI)) }
-    else { const w = sin(b * PI * 2); L.forEach((l, i) => l.rotation.set((i ? 1 : -1) * w * 1.1, 0, 0)); y = .22 * pulse; A.forEach((a, i) => { a.rotation.set((i ? -1 : 1) * w * 1.25 + .3, 0, (i ? 1 : -1) * .3); F[i].rotation.set(1.1, 0, 0) }); B.rotation.set(-.2, .7 * (floor(b / 2) % 2 ? 1 : -1), .06 * w); H.head.rotation.y = -B.rotation.y * .6 }
-    B.scale.set(1 + .03 * (1 - pulse), .97 + .05 * pulse, 1 + .03 * (1 - pulse)); return y }
+  dance(b, H, B, A, F, L) {
+    // Two variations of the same step, then a kick-through on each hand.
+    // The score appears after 24 beats and the soundtrack wraps after 48.
+    const t = ((b % 24) + 24) % 24, p = t % 8;
+    const window = (a, h, k, d) => ss(a, h, p) * (1 - ss(k, d, p));
+    const mix = (a, z, k) => a + (z - a) * k;
+    const step = sin(2 * PI * p), lift = step * step, sway = sin(PI * p / 2);
+    const second = t >= 8 && t < 16, last = t >= 16;
+    const scoop = last ? 0 : window(1.35, 1.95, 2.08, 2.55);
+    const reach = last ? 0 : window(2, 2.5, 2.82, 3.36);
+    const kick = last ? 0 : window(2.8, 3.18, 3.28, 3.65);
+    const fold = last ? window(.5, 1.1, 1.22, 1.85) + window(6, 6.55, 6.68, 7.45)
+                      : window(3.23, 3.76, 3.88, 4.5);
+    const low = last ? window(1.1, 2, 5.84, 6.65) : 0;
+    const side = window(1.1, 2, 2.6, 3.9) - window(4, 5.2, 5.85, 6.65);
+    const turn = second ? 2 * PI * (ss(4.3, 5.25, p) + ss(6.55, 7.65, p)) / 2 : 0;
+    const shuffle = (1 - low) * (1 - fold) * (1 - kick);
+    const pitch = mix(-.12 + .06 * lift + .32 * reach + .36 * kick - .85 * fold,
+                      .56 - .63 * abs(side), low);
+    const roll = mix(.13 * sway - .08 * step, -.81 * side, low);
+    H.g.rotation.y = PI + turn + .36 * sway + .19 * step * shuffle - .32 * side * low;
+    B.rotation.set(pitch, 0, roll);
+    B.position.x = .38 * sway * (1 - low) - .28 * side * low;
+    H.head.rotation.set(-.45 * pitch + .09 * step, -.25 * sway, -.44 * roll);
+
+    // Estimate the lowest contact on the shared rig. The body pivots at the
+    // floor, so a deep lean needs a height correction even on a planted foot.
+    const point = this.contactPoint ??= new THREE.Vector3();
+    let floorY = point.set(0, .92, 0).applyEuler(B.rotation).y - .54;
+    for (let i = 0; i < 2; i++) {
+      const s = i ? 1 : -1, up = max(0, s * step);
+      const plant = max(0, s * side), free = max(0, -s * side);
+      const boot = (second ? i === 0 : i === 1) ? kick : 0;
+      const stride = .88 * up - .15 * max(0, -s * step);
+      const leg = stride * shuffle + 1.32 * boot - pitch * (1 - low);
+      L[i].rotation.set(mix(leg, 1.04 + .4 * free - .5 * plant, low),
+        s * .2 * up * shuffle, s * mix(.12 + .29 * fold + .16 * up, .48 + 1.27 * plant + .52 * free, low));
+      const swing = .38 - s * .85 * sin(2 * PI * p - .32);
+      const arm = mix(mix(swing, 1.26, scoop), 2.8, reach);
+      const spread = .55 + .48 * abs(sway) - .58 * scoop + .48 * kick;
+      A[i].rotation.set(mix(mix(arm, .88, fold), .12 + .6 * free, low), 0,
+        s * mix(mix(spread, .32, reach), .55 + .26 * plant + 1.64 * free, low));
+      F[i].rotation.set(mix(.38 + .85 * scoop - .26 * reach, .1, low), 0, -s * .52 * scoop);
+      point.set(0, -.42, -.08).applyEuler(L[i].rotation);
+      point.x += s * .24; point.y += .55;
+      floorY = min(floorY, point.applyEuler(B.rotation).y - .14);
+      point.set(0, -.56, 0).applyEuler(A[i].rotation);
+      point.x += s * .48; point.y += 1.3;
+      floorY = min(floorY, point.applyEuler(B.rotation).y - .16);
+    }
+    return .105 * lift * shuffle - floorY;
+  }
   // ---- camera ----
   shoot(t) { const c = this.cam, a = innerWidth / innerHeight, tall = a < .8, H = this.hero.g.position; let p, l, f, roll = 0;
     if (t < 2.65) { const k = ss(0, 2.65, t); p = mixv([-6.5, .9, tall ? 13 : 9.5], [-3.6, 1.7, tall ? 11 : 8], k); l = [0, 2.6 - k * .5, -1.6]; f = 44; roll = -.05 * (1 - k) }
     else if (t < 4.35) { const k = (t - 2.65) / 1.7; p = mixv([4.8, .7, 5.4], [3.7, 1.1, 5], k); l = [H.x, H.y * .85 + 1.5, H.z]; f = 40; roll = .05 }
     else if (t < DANCE) { const k = ss(4.35, DANCE, t); p = mixv([.5, 2.5, 6.6], [0, 2.0, 4.3], k); l = [0, 1.75, .5]; f = 36 }
-    else { const b = this.beat, n = ((floor(b / 4) % 8) + 8) % 8, k = ((b % 4) + 4) % 4 / 4, W = tall ? 1.18 : 1; const shots = [[[0, .45, 7.6], [0, .7, 6.4], [0, 1.75, .6], 38], [[-5.6, 1.4, 5], [-3.2, 1.7, 6.2], [0, 1.6, .5], 38, .06], [[1.7, .25, 4.6], [-1.5, .25, 4.6], [0, .95, .6], 40, -.06], [[0, 7.6, 7], [0, 5.2, 7.4], [0, 1.2, .3], 40], [[4.6, 1.0, 5.4], [2, 1.2, 6.2], [0, 1.7, .5], 36, -.05], [[0, 2.1, 9.8], [0, 1.8, 7.2], [0, 1.9, 0], 40], [[-2.2, 2.3, 4.6], [-.8, 2.0, 4.4], [0, 2.0, .5], 36, .04], [[3.4, .5, 6.6], [-3.4, .5, 6.6], [0, 1.7, .4], 40]]; const s = shots[n]; p = mixv(s[0], s[1], k); p[2] = (p[2] - .5) * W + .5; p[0] *= W; l = s[2]; f = s[3] - 1.2 * exp(-(((b % 1) + 1) % 1) * 6); roll = (s[4] || 0) * (1 - k * .5) }
+    else { const b = this.beat, n = ((floor(b / 4) % 8) + 8) % 8, k = ((b % 4) + 4) % 4 / 4, W = tall ? 1.18 : 1; const shots = [[[0, .45, 7.6], [0, .7, 6.4], [0, 1.75, .6], 38], [[-5.6, 1.4, 5], [-3.2, 1.7, 6.2], [0, 1.6, .5], 38, .06], [[1.7, .25, 4.6], [-1.5, .25, 4.6], [0, .95, .6], 40, -.06], [[0, 7.6, 7], [0, 5.2, 7.4], [0, 1.2, .3], 40], [[4.6, 1.0, 5.4], [2, 1.2, 6.2], [0, 1.7, .5], 36, -.05], [[0, 2.1, 9.8], [0, 1.8, 7.2], [0, 1.9, 0], 40], [[-2.2, 2.3, 4.6], [-.8, 2.0, 4.4], [0, 2.0, .5], 36, .04], [[3.4, .5, 6.6], [-3.4, .5, 6.6], [0, 1.7, .4], 40]]; const phraseBar = ((floor(b / 4) % 6) + 6) % 6;
+      const s = phraseBar === 4 ? [[2.4, .65, 7.4], [.4, .55, 6.7], [0, 1.32, .7], 41]
+        : phraseBar === 5 ? [[-2.6, 2.8, 7.1], [0, 1.3, 7.6], [0, 1.42, .7], 41] : shots[n];
+      p = mixv(s[0], s[1], k); p[2] = (p[2] - .5) * W + .5; p[0] *= W; l = s[2]; f = s[3] - 1.2 * exp(-(((b % 1) + 1) % 1) * 6); roll = (s[4] || 0) * (1 - k * .5) }
     c.position.set(...p); c.up.set(sin(roll), cos(roll), 0); c.lookAt(...l); const fv = tall ? 2 * Math.atan(Math.tan(f * PI / 360) * 1.42) * 180 / PI : f; c.aspect = a; c.fov = fv; c.updateProjectionMatrix() }
 }
